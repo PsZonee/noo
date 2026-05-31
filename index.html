@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>✨ PUDKIVERSE ✨</title>
+    <style>
+        :root {
+            --sky: #0a0a1a;
+            --deep-purple: #1a0a2e;
+            --magic-gold: #f4d58d;
+            --soft-pink: #ffb3c6;
+            --star-white: #fff8e7;
+            --glow-blue: #7ec8f8;
+            --dream-lavender: #c9b8e8;
+            --warm-amber: #f7c873;
+            --rose: #ff7b9c;
+            --cloud: #e8dff5;
+            --night: #0d0d24;
+            --heart: #ff5e7a;
+            --companion: #ffe0ec;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: var(--night);
+            overflow: hidden;
+            touch-action: manipulation;
+            height: 100dvh;
+            width: 100vw;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        canvas#particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        #main-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .region {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s cubic-bezier(0.4,0,0.2,1), transform 0.8s cubic-bezier(0.4,0,0.2,1), filter 0.8s;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+            filter: blur(8px);
+            padding: 20px;
+            text-align: center;
+            z-index: 1;
+        }
+        .region.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: scale(1);
+            filter: blur(0);
+            z-index: 10;
+        }
+        .region.exit-left { opacity:0; transform:translateX(-30%) scale(0.9); filter:blur(12px); }
+        .region.exit-right { opacity:0; transform:translateX(30%) scale(0.9); filter:blur(12px); }
+        #companion {
+            position: fixed;
+            z-index: 200;
+            pointer-events: none;
+            transition: left 1.2s cubic-bezier(0.25,0.8,0.25,1.2), top 1.2s cubic-bezier(0.25,0.8,0.25,1.2);
+            filter: drop-shadow(0 0 18px rgba(255,200,220,0.8));
+            animation: companionFloat 3s ease-in-out infinite;
+        }
+        #companion .body {
+            width: 40px;
+            height: 44px;
+            background: radial-gradient(ellipse at 40% 35%, #fff5f9, #ffc8d8 60%, #f9a0b8 100%);
+            border-radius: 50% 50% 45% 45%;
+            position: relative;
+            box-shadow: 0 0 30px rgba(255,180,200,0.7), 0 0 60px rgba(255,150,180,0.4), inset 0 -8px 12px rgba(200,100,130,0.3);
+        }
+        #companion .ears { position:absolute; top:-22px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+        #companion .ear { width:10px; height:24px; background:linear-gradient(to top,#ffb8cc,#ffe8f0); border-radius:50% 50% 30% 30%; animation:earWiggle 4s ease-in-out infinite; box-shadow:0 0 10px rgba(255,180,200,0.5); }
+        #companion .ear:nth-child(2){ animation-delay:0.3s; }
+        #companion .eyes { display:flex; gap:10px; position:absolute; top:12px; left:50%; transform:translateX(-50%); }
+        #companion .eye { width:7px; height:8px; background:#1a0a2e; border-radius:50%; animation:blink 3.5s ease-in-out infinite; }
+        #companion .blush { position:absolute; width:8px; height:5px; background:rgba(255,140,160,0.7); border-radius:50%; top:18px; filter:blur(2px); }
+        #companion .blush.left { left:2px; } .blush.right { right:2px; }
+        #companion .star-glow { position:absolute; width:50px; height:50px; background:radial-gradient(circle, rgba(255,220,180,0.6) 0%, transparent 70%); top:50%; left:50%; transform:translate(-50%,-50%); border-radius:50%; animation:starPulse 2s ease-in-out infinite; }
+        #companion.sleeping .eye { height:2px; animation:none; background:#1a0a2e; }
+        #companion.excited { animation: companionBounce 0.4s ease-in-out 3; }
+        #companion.waving .ear:nth-child(1){ animation: earWave 0.5s ease-in-out 4; }
+        @keyframes companionFloat { 0%,100%{transform:translateY(0)} 30%{transform:translateY(-14px)} 60%{transform:translateY(-6px)} 85%{transform:translateY(-16px)} }
+        @keyframes earWiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)} }
+        @keyframes earWave { 0%,100%{transform:rotate(0)} 50%{transform:rotate(-25deg)} }
+        @keyframes blink { 0%,90%,100%{transform:scaleY(1)} 95%{transform:scaleY(0.1)} }
+        @keyframes starPulse { 0%,100%{transform:translate(-50%,-50%) scale(1); opacity:0.6} 50%{transform:translate(-50%,-50%) scale(1.6); opacity:1} }
+        @keyframes companionBounce { 0%,100%{transform:translateY(0) scale(1)} 30%{transform:translateY(-25px) scale(1.2)} 60%{transform:translateY(-8px) scale(0.9)} }
+        .region-title { font-size:clamp(1.4rem,5vw,2.2rem); color:var(--star-white); text-shadow:0 0 30px rgba(255,220,180,0.8),0 0 60px rgba(255,180,200,0.5); margin-bottom:12px; animation:titleGlow 3s ease-in-out infinite; }
+        @keyframes titleGlow { 0%,100%{text-shadow:0 0 30px rgba(255,220,180,0.8),0 0 60px rgba(255,180,200,0.5)} 50%{text-shadow:0 0 50px rgba(255,240,200,1),0 0 90px rgba(255,200,220,0.8)} }
+        .region-subtitle { font-size:clamp(0.8rem,3vw,1rem); color:rgba(255,230,210,0.8); margin-bottom:20px; font-style:italic; }
+        .magic-btn { background:transparent; border:1.5px solid rgba(255,220,180,0.5); color:var(--star-white); padding:12px 28px; border-radius:50px; font-family:inherit; font-size:0.95rem; cursor:pointer; transition:all 0.4s; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+        .magic-btn:active { background:rgba(255,220,180,0.2); border-color:rgba(255,240,200,0.9); box-shadow:0 0 40px rgba(255,200,180,0.6); transform:scale(0.96); }
+        .flower { display:inline-block; font-size:2rem; cursor:pointer; transition:all 0.5s cubic-bezier(0.25,0.8,0.25,1.2); animation:flowerDrift 6s ease-in-out infinite; filter:drop-shadow(0 0 8px rgba(255,180,200,0.5)); }
+        .flower:active { transform:scale(1.8) rotate(20deg); filter:drop-shadow(0 0 25px rgba(255,200,150,1)) brightness(1.5); }
+        .flower.bloomed { animation: bloomPop 0.7s ease-out forwards; }
+        @keyframes bloomPop { 0%{transform:scale(0.3); opacity:0.5} 60%{transform:scale(1.6); opacity:1} 100%{transform:scale(1); opacity:1} }
+        @keyframes flowerDrift { 0%,100%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-10px) rotate(3deg)} 50%{transform:translateY(-5px) rotate(-2deg)} 75%{transform:translateY(-14px) rotate(4deg)} }
+        .wish-leaf { display:inline-block; padding:8px 16px; margin:6px; background:rgba(255,240,200,0.08); border-radius:20px; cursor:pointer; color:var(--star-white); font-size:0.85rem; transition:all 0.5s; border:1px solid rgba(255,220,180,0.25); animation:leafGlow 4s infinite; }
+        .wish-leaf:active { background:rgba(255,220,150,0.3); box-shadow:0 0 30px rgba(255,200,150,0.7); transform:scale(1.1); }
+        @keyframes leafGlow { 0%,100%{box-shadow:0 0 8px rgba(255,200,150,0.2)} 50%{box-shadow:0 0 22px rgba(255,220,170,0.5)} }
+        .boat { display:inline-block; font-size:1.8rem; cursor:pointer; animation:boatFloat 5s infinite; transition:all 0.4s; }
+        .boat:active { transform:scale(1.4); filter:drop-shadow(0 0 30px rgba(255,240,200,1)); }
+        @keyframes boatFloat { 0%,100%{transform:translateY(0) rotate(-2deg)} 30%{transform:translateY(-12px) rotate(3deg)} 60%{transform:translateY(-6px) rotate(-1deg)} }
+        .star-node { display:inline-block; font-size:1.5rem; cursor:pointer; animation:starTwinkle 2.5s infinite; margin:4px; transition:all 0.4s; }
+        .star-node:active { transform:scale(2); filter:drop-shadow(0 0 25px rgba(255,240,150,1)); }
+        @keyframes starTwinkle { 0%,100%{opacity:0.5; transform:scale(0.8)} 50%{opacity:1; transform:scale(1.3)} }
+        #map-overlay { position:fixed; top:0; left:0; width:100%; height:100%; z-index:50; background:radial-gradient(ellipse at center, rgba(20,10,40,0.95), rgba(5,2,15,0.98)); display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity 0.6s; padding:20px; }
+        #map-overlay.visible { opacity:1; pointer-events:all; }
+        #map-grid { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:380px; }
+        .map-node { width:55px; height:55px; border-radius:50%; background:radial-gradient(circle at 40% 35%, rgba(255,220,180,0.3), rgba(100,60,140,0.4)); border:1.5px solid rgba(255,200,170,0.4); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.7rem; color:var(--star-white); transition:all 0.4s; animation:nodePulse 3s infinite; }
+        .map-node.unlocked { background:radial-gradient(circle at 40% 35%, rgba(255,200,150,0.5), rgba(140,80,180,0.5)); border-color:rgba(255,220,170,0.7); box-shadow:0 0 20px rgba(255,180,150,0.5); }
+        .map-node:active { transform:scale(1.3); box-shadow:0 0 40px rgba(255,220,180,0.9); }
+        @keyframes nodePulse { 0%,100%{box-shadow:0 0 8px rgba(255,180,150,0.3)} 50%{box-shadow:0 0 22px rgba(255,200,160,0.6)} }
+        #ending-overlay { position:fixed; top:0; left:0; width:100%; height:100%; z-index:300; background:radial-gradient(ellipse at center, #0d0d28, #050510); display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity 2s; padding:20px; text-align:center; }
+        #ending-overlay.active { opacity:1; pointer-events:all; }
+        .ending-line { font-size:clamp(1rem,4vw,1.4rem); color:var(--star-white); margin:8px 0; opacity:0; transform:translateY(20px); transition:all 1.2s; letter-spacing:0.04em; }
+        .ending-line.visible { opacity:1; transform:translateY(0); }
+        .ending-big { font-size:clamp(2.5rem,10vw,4rem); color:var(--magic-gold); text-shadow:0 0 60px rgba(255,200,150,1),0 0 120px rgba(255,150,180,0.8); animation:bigGlow 2s infinite; }
+        @keyframes bigGlow { 0%,100%{text-shadow:0 0 60px rgba(255,200,150,1),0 0 120px rgba(255,150,180,0.8)} 50%{text-shadow:0 0 100px rgba(255,240,200,1.5),0 0 180px rgba(255,200,220,1)} }
+        .lantern { position:fixed; font-size:2rem; pointer-events:none; z-index:250; animation:lanternRise 8s linear forwards; opacity:0; }
+        @keyframes lanternRise { 0%{opacity:0; transform:translateY(0) scale(0.5)} 10%{opacity:1} 90%{opacity:1} 100%{opacity:0; transform:translateY(-70vh) scale(0.3)} }
+        .sparkle-pop { position:fixed; pointer-events:none; z-index:220; font-size:1.2rem; animation:popAway 1.2s ease-out forwards; }
+        @keyframes popAway { 0%{opacity:1; transform:translate(0,0) scale(1)} 100%{opacity:0; transform:translate(var(--dx),var(--dy)) scale(0)} }
+        .meaning-float { position:fixed; z-index:230; color:var(--star-white); font-size:0.85rem; text-shadow:0 0 15px rgba(255,200,150,0.9); animation:meaningUp 2.5s ease-out forwards; pointer-events:none; white-space:nowrap; }
+        @keyframes meaningUp { 0%{opacity:1; transform:translateY(0) scale(0.8)} 100%{opacity:0; transform:translateY(-90px) scale(1.2)} }
+        .gathering-element { position:fixed; font-size:2.2rem; z-index:310; pointer-events:none; animation: gatherToCenter 2.5s ease-in forwards; }
+        @keyframes gatherToCenter { 0%{opacity:1; transform:translate(0,0) rotate(0deg)} 70%{opacity:1; transform:translate(calc(50vw - 50%), calc(50vh - 50%)) rotate(180deg)} 100%{opacity:0; transform:translate(50vw, 50vh) scale(0.3) rotate(360deg)} }
+    </style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+<div id="companion">
+    <div class="star-glow"></div>
+    <div class="body">
+        <div class="ears"><div class="ear"></div><div class="ear"></div></div>
+        <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+        <div class="blush left"></div><div class="blush right"></div>
+    </div>
+</div>
+
+<div id="main-container">
+    <!-- Regions 1-15 identical to previous but with onclick for meanings handled via JS -->
+    <div class="region active" data-region="1" id="region1" style="background:radial-gradient(ellipse at 50% 70%, #1a1040, #0a0a1e);">
+        <div class="region-title">🌷 The Field of First Light</div><div class="region-subtitle">Tap the sleeping flowers to awaken them</div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;" id="flower-field">
+            <span class="flower">🌷</span><span class="flower">🌸</span><span class="flower">🌺</span><span class="flower">🌷</span><span class="flower">🌸</span><span class="flower">🌺</span><span class="flower">🌷</span><span class="flower">🌸</span><span class="flower">🌺</span>
+        </div>
+        <button class="magic-btn" style="margin-top:18px;" onclick="nextRegion(2)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="2" id="region2" style="background:radial-gradient(ellipse at 50% 40%, #1a2a50, #0a0a20);">
+        <div class="region-title">🐋 The Sky Whale</div><div class="region-subtitle">Tap the glowing spots</div>
+        <div style="font-size:5rem;cursor:pointer;" id="sky-whale">🐋✨</div>
+        <div style="display:flex;gap:16px;justify-content:center;margin-top:10px;" id="whale-spots"><span class="star-node">⭐</span><span class="star-node">🌟</span><span class="star-node">✨</span><span class="star-node">💫</span><span class="star-node">⭐</span></div>
+        <div id="whale-message" style="color:var(--star-white);margin-top:8px;min-height:24px;"></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(3)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="3" id="region3" style="background:radial-gradient(ellipse at 50% 30%, #1a3020, #0a0a16);">
+        <div class="region-title">🌳 The Wish Tree</div><div class="region-subtitle">Each leaf holds a dream</div>
+        <div style="font-size:4rem;">🌳✨</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;" id="wish-leaves"><span class="wish-leaf">Hope</span><span class="wish-leaf">Dream</span><span class="wish-leaf">Love</span><span class="wish-leaf">Joy</span><span class="wish-leaf">Peace</span><span class="wish-leaf">Magic</span><span class="wish-leaf">Wonder</span><span class="wish-leaf">Light</span></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(4)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="4" id="region4" style="background:radial-gradient(ellipse at 50% 50%, #2a1a40, #0a0a1e);">
+        <div class="region-title">🏝️ Floating Islands</div><div class="region-subtitle">Each island magic</div>
+        <div style="display:flex;gap:10px;font-size:2.5rem;" id="islands"><span>🌙</span><span>🍬</span><span>☁️</span><span>⭐</span><span>🎵</span></div>
+        <button class="magic-btn" style="margin-top:16px;" onclick="nextRegion(5)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="5" id="region5" style="background:radial-gradient(ellipse at 50% 60%, #301a30, #0a0a18);">
+        <div class="region-title">🦋 Butterfly Sanctuary</div><div class="region-subtitle">Gather butterflies</div>
+        <div style="font-size:3rem;display:flex;gap:10px;" id="butterfly-zone">🦋🦋🦋🦋🦋</div>
+        <div id="butterfly-count" style="color:var(--star-white);">0 butterflies</div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="triggerButterflyFormation()">Gather ✨</button>
+        <button class="magic-btn" style="margin-top:8px;" onclick="nextRegion(6)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="6" id="region6" style="background:radial-gradient(ellipse at 50% 40%, #0d0d30, #050515);">
+        <div class="region-title">🌟 Memory Constellations</div><div class="region-subtitle">Connect stars</div>
+        <div style="display:flex;gap:14px;" id="constellation-stars"><span class="star-node">🌟</span><span class="star-node">⭐</span><span class="star-node">💫</span><span class="star-node">✨</span><span class="star-node">🌟</span><span class="star-node">⭐</span></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(7)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="7" id="region7" style="background:radial-gradient(ellipse at 50% 55%, #0a1a30, #050a18);">
+        <div class="region-title">💌 Ocean of Love Letters</div><div class="region-subtitle">Open paper boats</div>
+        <div style="display:flex;gap:10px;" id="boats"><span class="boat">⛵</span><span class="boat">🛶</span><span class="boat">⛵</span><span class="boat">🛶</span><span class="boat">⛵</span></div>
+        <div id="boat-message" style="color:var(--star-white);"></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(8)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="8" id="region8" style="background:radial-gradient(ellipse at 50% 50%, #1a1a30, #0a0a18);">
+        <div class="region-title">🎵 The Music Garden</div><div class="region-subtitle">Flowers play notes</div>
+        <div style="display:flex;gap:10px;font-size:2.2rem;" id="music-flowers"><span>🌷</span><span>🌸</span><span>🌺</span><span>🌻</span><span>💐</span></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(9)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="9" id="region9" style="background:radial-gradient(ellipse at 50% 40%, #2a1a3a, #0a0a1a);">
+        <div class="region-title">🏰 Castle of Reasons</div><div class="region-subtitle">Reasons you're loved</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;" id="castle-rooms"><span class="wish-leaf">Kindness</span><span class="wish-leaf">Smile</span><span class="wish-leaf">Strength</span><span class="wish-leaf">Heart</span><span class="wish-leaf">Laugh</span><span class="wish-leaf">Soul</span></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(10)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="10" id="region10" style="background:radial-gradient(ellipse at 50% 35%, #1a1a40, #08081a);">
+        <div class="region-title">🔭 Moon Observatory</div><div class="region-subtitle">Look through lenses</div>
+        <div style="font-size:4rem;cursor:pointer;" id="moon-telescope">🔭🌙</div>
+        <div id="lens-message" style="color:var(--star-white);"></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(11)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="11" id="region11" style="background:radial-gradient(ellipse at 50% 45%, #1a2040, #0a0a1c);">
+        <div class="region-title">🎬 Cloud Cinema</div><div class="region-subtitle">Clouds screen</div>
+        <div style="font-size:3rem;">☁️🎥☁️</div><div style="color:var(--star-white);">Starring PUDKI</div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(12)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="12" id="region12" style="background:radial-gradient(ellipse at 50% 55%, #301a28, #0d0a16);">
+        <div class="region-title">🤗 Room of Hugs</div><div class="region-subtitle">Plushie hugs</div>
+        <div style="display:flex;gap:12px;font-size:2.5rem;" id="plushies"><span>🧸</span><span>🐰</span><span>🐱</span><span>🐶</span></div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(13)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="13" id="region13" style="background:radial-gradient(ellipse at 50% 50%, #1a1028, #080810);">
+        <div class="region-title">🌍 Planet of Smile</div><div class="region-subtitle">Powered by her smile</div>
+        <div style="font-size:5rem;cursor:pointer;" id="smile-planet">🌍😊</div>
+        <div id="planet-brightness" style="color:var(--star-white);">Brightness ✨</div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(14)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="14" id="region14" style="background:radial-gradient(ellipse at 50% 50%, #2a0a1a, #0a050d);">
+        <div class="region-title">💜 Heartbeat Chamber</div><div class="region-subtitle">Crystal heart</div>
+        <div style="font-size:5rem;cursor:pointer;" id="crystal-heart">💜</div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="nextRegion(15)">Continue ✨</button>
+    </div>
+    <div class="region" data-region="15" id="region15" style="background:radial-gradient(ellipse at 50% 45%, #0d0d2a, #040410);">
+        <div class="region-title">💖 My Heart to You</div><div class="region-subtitle">The emotional center</div>
+        <div style="font-size:3rem;">🏮✨🏮</div>
+        <button class="magic-btn" style="margin-top:14px;" onclick="startEnding()">Begin Final Journey 💫</button>
+    </div>
+</div>
+
+<div id="map-overlay">
+    <div style="color:var(--star-white); margin-bottom:16px;">✨ World Map ✨</div>
+    <div id="map-grid">
+        <div class="map-node unlocked" data-goto="1">🌷1</div><div class="map-node unlocked" data-goto="2">🐋2</div>
+        <div class="map-node unlocked" data-goto="3">🌳3</div><div class="map-node unlocked" data-goto="4">🏝️4</div>
+        <div class="map-node unlocked" data-goto="5">🦋5</div><div class="map-node unlocked" data-goto="6">🌟6</div>
+        <div class="map-node unlocked" data-goto="7">💌7</div><div class="map-node unlocked" data-goto="8">🎵8</div>
+        <div class="map-node unlocked" data-goto="9">🏰9</div><div class="map-node unlocked" data-goto="10">🔭10</div>
+        <div class="map-node unlocked" data-goto="11">🎬11</div><div class="map-node unlocked" data-goto="12">🤗12</div>
+        <div class="map-node unlocked" data-goto="13">🌍13</div><div class="map-node unlocked" data-goto="14">💜14</div>
+        <div class="map-node unlocked" data-goto="15">💖15</div>
+    </div>
+    <button class="magic-btn" style="margin-top:20px;" onclick="toggleMap()">Close Map ✨</button>
+</div>
+
+<div id="ending-overlay"><div id="ending-content" style="display:flex;flex-direction:column;align-items:center;"></div></div>
+
+<script>
+(function(){
+    let currentRegion=1, butterfliesGathered=0, planetBrightness=0, heartbeatStrength=0, companionX=window.innerWidth*0.75, companionY=window.innerHeight*0.2, companionTargetX=companionX, companionTargetY=companionY, isEnding=false;
+    const companion=document.getElementById('companion'), particleCanvas=document.getElementById('particleCanvas'), ctx=particleCanvas.getContext('2d'), mapOverlay=document.getElementById('map-overlay'), endingOverlay=document.getElementById('ending-overlay'), endingContent=document.getElementById('ending-content');
+    
+    function resizeCanvas(){ particleCanvas.width=window.innerWidth; particleCanvas.height=window.innerHeight; }
+    resizeCanvas(); window.addEventListener('resize',resizeCanvas);
+
+    const particles=[];
+    function spawnParticleBurst(x,y,count=15,type='gold'){
+        for(let i=0;i<count;i++){
+            let p={ x:x||Math.random()*particleCanvas.width, y:y||Math.random()*particleCanvas.height, size:Math.random()*3+1, speedX:(Math.random()-0.5)*4, speedY:(Math.random()-0.5)*4-2, life:1, decay:Math.random()*0.02+0.015, hue:type==='gold'?40+Math.random()*20:280+Math.random()*60 };
+            particles.push(p);
+        }
+    }
+    function drawParticles(){
+        ctx.clearRect(0,0,particleCanvas.width,particleCanvas.height);
+        for(let i=particles.length-1;i>=0;i--){
+            let p=particles[i]; p.x+=p.speedX; p.y+=p.speedY; p.life-=p.decay;
+            if(p.life<=0){ particles.splice(i,1); continue; }
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fillStyle=`hsla(${p.hue},80%,75%,${p.life})`; ctx.shadowColor=`hsla(${p.hue},90%,70%,${p.life})`; ctx.shadowBlur=p.life*15; ctx.fill(); ctx.shadowBlur=0;
+        }
+    }
+    function animateParticles(){ drawParticles(); requestAnimationFrame(animateParticles); }
+    animateParticles();
+
+    function moveCompanionTo(x,y){ companionTargetX=Math.max(20,Math.min(window.innerWidth-60,x)); companionTargetY=Math.max(30,Math.min(window.innerHeight-80,y)); }
+    function updateCompanion(){ let dx=companionTargetX-companionX, dy=companionTargetY-companionY; companionX+=dx*0.08; companionY+=dy*0.08; companion.style.left=companionX+'px'; companion.style.top=companionY+'px'; }
+    setInterval(()=>{ if(!isEnding){ let wx=window.innerWidth*0.5+Math.sin(Date.now()/8000)*window.innerWidth*0.3, wy=window.innerHeight*0.15+Math.cos(Date.now()/7000)*window.innerHeight*0.25; moveCompanionTo(wx,wy); } },4000);
+    document.addEventListener('click',e=>{ if(e.target.closest('#map-overlay')||e.target.closest('#ending-overlay'))return; moveCompanionTo(e.clientX-20,e.clientY-30); });
+    document.addEventListener('touchstart',e=>{ if(e.target.closest('#map-overlay')||e.target.closest('#ending-overlay'))return; let t=e.touches[0]; moveCompanionTo(t.clientX-20,t.clientY-30); },{passive:true});
+
+    function companionExpress(expr,dur=2000){ companion.classList.remove('sleeping','excited','waving'); if(expr==='sleep')companion.classList.add('sleeping'); if(expr==='excited')companion.classList.add('excited'); if(expr==='wave')companion.classList.add('waving'); if(dur)setTimeout(()=>companion.classList.remove('sleeping','excited','waving'),dur); }
+
+    const meaningsPool=[
+        "You are the universe's favorite dream.","Your light outshines galaxies.","Every heartbeat of yours creates a new star.",
+        "You make the cosmos kinder.","Your smile is the sunrise.","You are loved beyond measure.",
+        "Your presence is a miracle.","Magic exists because you do.","You are the reason flowers bloom.",
+        "The stars whisper your name.","You turn ordinary into extraordinary.","You are the poem the world needed.",
+        "Your soul is made of stardust and honey.","You are the warmth in winter.","You make life feel like a fairy tale.",
+        "Every moment with you is a treasure.","Your laugh is my favorite song.","You are the gentle rain on a dry heart.",
+        "Your courage inspires galaxies.","You are the reason hope exists."
+    ];
+    function showMeaning(x,y,msg){
+        let el=document.createElement('div'); el.className='meaning-float'; el.textContent=msg; el.style.left=x+'px'; el.style.top=y+'px'; document.body.appendChild(el);
+        setTimeout(()=>el.remove(),2600);
+    }
+    function randomMeaning(){ return meaningsPool[Math.floor(Math.random()*meaningsPool.length)]; }
+
+    function sparklePop(x,y){ let el=document.createElement('span'); el.className='sparkle-pop'; el.textContent=['✨','💫','⭐','🌟','💖'][Math.floor(Math.random()*5)]; el.style.left=x+'px'; el.style.top=y+'px'; el.style.setProperty('--dx',(Math.random()-0.5)*80+'px'); el.style.setProperty('--dy',(Math.random()-0.5)*80-30+'px'); document.body.appendChild(el); setTimeout(()=>el.remove(),1300); }
+    function spawnLantern(x,y){ let el=document.createElement('span'); el.className='lantern'; el.textContent='🏮'; el.style.left=(x||Math.random()*window.innerWidth*0.8+window.innerWidth*0.1)+'px'; el.style.top=(y||window.innerHeight*0.7+Math.random()*window.innerHeight*0.2)+'px'; document.body.appendChild(el); setTimeout(()=>el.remove(),9000); }
+
+    function goToRegion(num){
+        if(num<1||num>15||num===currentRegion)return;
+        let oldR=document.querySelector(`.region[data-region="${currentRegion}"]`), newR=document.querySelector(`.region[data-region="${num}"]`);
+        if(oldR){ oldR.classList.remove('active'); oldR.classList.add(num>currentRegion?'exit-left':'exit-right'); setTimeout(()=>oldR.classList.remove('exit-left','exit-right'),800); }
+        setTimeout(()=>{ newR.classList.add('active'); currentRegion=num; companionExpress('excited',1500); spawnParticleBurst(window.innerWidth/2,window.innerHeight/2,20); updateMapNodes(); initRegion(num); },300);
+    }
+    window.nextRegion = function(num){ goToRegion(num); };
+    function updateMapNodes(){ document.querySelectorAll('.map-node').forEach(n=>{ let g=parseInt(n.dataset.goto); if(g<=currentRegion+1)n.classList.add('unlocked'); }); }
+    function initRegion(num){
+        if(num===5){ butterfliesGathered=0; document.getElementById('butterfly-count').textContent='0 butterflies gathered'; }
+        if(num===13){ planetBrightness=0; document.getElementById('planet-brightness').textContent='Brightness ✨'; }
+        if(num===14) heartbeatStrength=0;
+        if(num===15){ for(let i=0;i<5;i++)setTimeout(()=>spawnLantern(),i*600); }
+    }
+
+    window.toggleMap = function(){ mapOverlay.classList.toggle('visible'); if(mapOverlay.classList.contains('visible'))updateMapNodes(); };
+    document.querySelectorAll('.map-node').forEach(n=>n.addEventListener('click',e=>{ e.stopPropagation(); let g=parseInt(n.dataset.goto); if(n.classList.contains('unlocked')){ goToRegion(g); toggleMap(); } }));
+
+    // Interactions with meanings
+    document.getElementById('flower-field').addEventListener('click',e=>{
+        let f=e.target.closest('.flower'); if(!f)return; if(!f.classList.contains('bloomed')){ f.classList.add('bloomed'); spawnParticleBurst(f.getBoundingClientRect().left+15,f.getBoundingClientRect().top+15,12); sparklePop(f.getBoundingClientRect().left+10,f.getBoundingClientRect().top); showMeaning(f.getBoundingClientRect().left+10,f.getBoundingClientRect().top-20,randomMeaning()); companionExpress('excited',1200); }
+    });
+    document.getElementById('whale-spots').addEventListener('click',e=>{
+        let s=e.target.closest('.star-node'); if(!s)return; let msgs=["You are pure magic ✨","Your light shines bright 💫","The universe adores you 🌟","You make stars jealous ⭐","A dream come true 💖"]; document.getElementById('whale-message').textContent=msgs[Math.floor(Math.random()*msgs.length)]; spawnParticleBurst(s.getBoundingClientRect().left+10,s.getBoundingClientRect().top+10,10); showMeaning(s.getBoundingClientRect().left+10,s.getBoundingClientRect().top-20,randomMeaning()); companionExpress('wave',1500);
+    });
+    document.getElementById('sky-whale').addEventListener('click',()=>{ document.getElementById('whale-message').textContent='The whale smiles at you 🐋💙'; spawnParticleBurst(window.innerWidth/2,window.innerHeight*0.35,25); showMeaning(window.innerWidth/2,window.innerHeight*0.3,'You are the ocean of my heart.'); });
+    document.getElementById('wish-leaves').addEventListener('click',e=>{
+        let l=e.target.closest('.wish-leaf'); if(!l)return; sparklePop(l.getBoundingClientRect().left+20,l.getBoundingClientRect().top); spawnParticleBurst(l.getBoundingClientRect().left+25,l.getBoundingClientRect().top+10,8); showMeaning(l.getBoundingClientRect().left+20,l.getBoundingClientRect().top-15,randomMeaning());
+    });
+    document.getElementById('islands').addEventListener('click',e=>{ if(e.target.tagName==='SPAN'){ spawnParticleBurst(e.target.getBoundingClientRect().left+20,e.target.getBoundingClientRect().top+20,14); sparklePop(e.target.getBoundingClientRect().left+15,e.target.getBoundingClientRect().top); showMeaning(e.target.getBoundingClientRect().left+10,e.target.getBoundingClientRect().top-20,randomMeaning()); } });
+    document.getElementById('butterfly-zone').addEventListener('click',e=>{
+        if(e.target.textContent==='🦋'){ butterfliesGathered++; document.getElementById('butterfly-count').textContent=butterfliesGathered+' butterflies'; spawnParticleBurst(e.target.getBoundingClientRect().left+15,e.target.getBoundingClientRect().top+15,6); showMeaning(e.target.getBoundingClientRect().left+10,e.target.getBoundingClientRect().top-20,'You attract beauty everywhere.'); }
+    });
+    window.triggerButterflyFormation=function(){
+        if(butterfliesGathered>=3){ document.getElementById('butterfly-count').textContent='🦋 They form: P U D K I 🦋'; spawnParticleBurst(window.innerWidth/2,window.innerHeight/2,40); for(let i=0;i<8;i++)setTimeout(()=>spawnLantern(),i*400); }
+        else document.getElementById('butterfly-count').textContent='Need more butterflies!';
+    };
+    document.getElementById('constellation-stars').addEventListener('click',e=>{ let s=e.target.closest('.star-node'); if(s){ spawnParticleBurst(s.getBoundingClientRect().left+10,s.getBoundingClientRect().top+10,10); showMeaning(s.getBoundingClientRect().left+10,s.getBoundingClientRect().top-20,randomMeaning()); } });
+    document.getElementById('boats').addEventListener('click',e=>{
+        let b=e.target.closest('.boat'); if(!b)return; let msgs=["You are deeply loved 💌","My heart sails to you ⛵","Every wave carries love 🌊","Safe harbor 💖","Forever yours 💕"]; document.getElementById('boat-message').textContent=msgs[Math.floor(Math.random()*msgs.length)]; spawnParticleBurst(b.getBoundingClientRect().left+15,b.getBoundingClientRect().top+15,12); showMeaning(b.getBoundingClientRect().left+10,b.getBoundingClientRect().top-20,randomMeaning());
+    });
+    document.getElementById('music-flowers').addEventListener('click',e=>{ if(e.target.tagName==='SPAN'){ spawnParticleBurst(e.target.getBoundingClientRect().left+15,e.target.getBoundingClientRect().top+15,10); showMeaning(e.target.getBoundingClientRect().left+10,e.target.getBoundingClientRect().top-20,'Your melody fills the universe.'); } });
+    document.getElementById('castle-rooms').addEventListener('click',e=>{ let r=e.target.closest('.wish-leaf'); if(r){ spawnParticleBurst(r.getBoundingClientRect().left+20,r.getBoundingClientRect().top+10,10); showMeaning(r.getBoundingClientRect().left+15,r.getBoundingClientRect().top-15,randomMeaning()); } });
+    document.getElementById('moon-telescope').addEventListener('click',()=>{ document.getElementById('lens-message').textContent='I see beautiful dreams ahead 🌙'; spawnParticleBurst(window.innerWidth/2,window.innerHeight*0.35,20); showMeaning(window.innerWidth/2,window.innerHeight*0.3,'Your future is radiant.'); });
+    document.getElementById('plushies').addEventListener('click',e=>{ if(e.target.tagName==='SPAN'){ spawnParticleBurst(e.target.getBoundingClientRect().left+20,e.target.getBoundingClientRect().top+20,10); showMeaning(e.target.getBoundingClientRect().left+15,e.target.getBoundingClientRect().top-20,'You are safe and loved.'); } });
+    document.getElementById('smile-planet').addEventListener('click',()=>{
+        planetBrightness++; let levels=['✨','✨✨','✨✨✨','🌟✨🌟','💫🌟✨🌟💫','☀️ RADIANT ☀️']; document.getElementById('planet-brightness').textContent='Brightness '+levels[Math.min(planetBrightness,5)]; spawnParticleBurst(window.innerWidth/2,window.innerHeight*0.45,18); showMeaning(window.innerWidth/2,window.innerHeight*0.4,'Your smile lights up galaxies.');
+    });
+    document.getElementById('crystal-heart').addEventListener('click',function(){ heartbeatStrength++; this.style.transform=`scale(${1+heartbeatStrength*0.08})`; this.style.filter=`drop-shadow(0 0 ${20+heartbeatStrength*10}px rgba(255,100,150,0.9))`; spawnParticleBurst(window.innerWidth/2,window.innerHeight*0.45,20); showMeaning(window.innerWidth/2,window.innerHeight*0.4,'Every beat is for you.'); if(heartbeatStrength>=7)this.textContent='💖'; });
+
+    // Companion click meaning
+    companion.addEventListener('click',e=>{ e.stopPropagation(); showMeaning(e.clientX-40,e.clientY-70,'I love being by your side.'); companionExpress('excited',1500); });
+
+    // Grand Ending
+    window.startEnding = function(){
+        isEnding=true; endingOverlay.classList.add('active'); endingContent.innerHTML=''; companionExpress('sleep',999999);
+        let lines=["I love you baby.","I love you on your brightest days.","I love you on your hardest days.","I love you when life feels easy.","I love you when life feels heavy.","I love every version of you.","I am with you in your highs.","I am with you in your lows.","I am with you in your victories.","I am with you in your struggles.","I choose you every day.","My heart will always choose you.","Again.","And again.","And again.","Always."];
+        let delay=0;
+        lines.forEach((line,i)=>{
+            setTimeout(()=>{
+                let el=document.createElement('div'); el.className='ending-line'; el.textContent=line; endingContent.appendChild(el); requestAnimationFrame(()=>el.classList.add('visible'));
+                spawnLantern();
+                if(i===lines.length-1) companionExpress('excited',5000);
+            },delay); delay+=1800;
+        });
+        setTimeout(()=>{
+            let big=document.createElement('div'); big.className='ending-line ending-big'; big.textContent='PUDKI'; endingContent.appendChild(big); requestAnimationFrame(()=>big.classList.add('visible'));
+            for(let i=0;i<20;i++) setTimeout(()=>spawnLantern(),i*250);
+            spawnParticleBurst(window.innerWidth/2,window.innerHeight/2,50);
+        },delay+1000);
+        setTimeout(()=>{ ["In every universe.","In every lifetime.","In every dream.","I would still choose you."].forEach((l,i)=>setTimeout(()=>{ let el=document.createElement('div'); el.className='ending-line'; el.textContent=l; endingContent.appendChild(el); requestAnimationFrame(()=>el.classList.add('visible')); },i*1600)); },delay+3500);
+        setTimeout(()=>{ grandFinale(); },delay+10000);
+    };
+
+    function grandFinale(){
+        const symbols=['🌷','🐋','🌳','🏝️','🦋','🌟','💌','🎵','🏰','🔭','☁️','🧸','🌍','💜','💖'];
+        symbols.forEach((sym,i)=>{
+            setTimeout(()=>{
+                let el=document.createElement('div'); el.className='gathering-element'; el.textContent=sym;
+                el.style.left=Math.random()*window.innerWidth*0.8+'px'; el.style.top=Math.random()*window.innerHeight*0.5+'px';
+                document.body.appendChild(el);
+                setTimeout(()=>el.remove(),2600);
+            },i*200);
+        });
+        setTimeout(()=>{
+            let finalMsg=document.createElement('div'); finalMsg.className='ending-line ending-big'; finalMsg.textContent='PUDKI'; finalMsg.style.position='fixed'; finalMsg.style.top='45%'; finalMsg.style.left='50%'; finalMsg.style.transform='translate(-50%,-50%)'; finalMsg.style.zIndex='350'; document.body.appendChild(finalMsg);
+            setTimeout(()=>finalMsg.remove(),4000);
+            for(let i=0;i<30;i++) setTimeout(()=>spawnLantern(),i*100);
+        },symbols.length*200+800);
+        setTimeout(()=>{
+            let thanks=document.createElement('div'); thanks.className='ending-line'; thanks.textContent='Thank you for existing.'; thanks.style.position='fixed'; thanks.style.top='60%'; thanks.style.left='50%'; thanks.style.transform='translate(-50%,-50%)'; thanks.style.zIndex='350'; document.body.appendChild(thanks);
+            requestAnimationFrame(()=>thanks.classList.add('visible'));
+            let love=document.createElement('div'); love.className='ending-line'; love.textContent='I love you endlessly. 💖'; love.style.position='fixed'; love.style.top='70%'; love.style.left='50%'; love.style.transform='translate(-50%,-50%)'; love.style.zIndex='350'; document.body.appendChild(love);
+            setTimeout(()=>love.classList.add('visible'),1500);
+            companionExpress('sleep',999999);
+            setInterval(()=>{ if(isEnding) spawnLantern(); },3000);
+        },symbols.length*200+2000);
+    }
+
+    function animationLoop(){ updateCompanion(); if(!isEnding)requestAnimationFrame(animationLoop); else setTimeout(()=>requestAnimationFrame(animationLoop),200); }
+    animationLoop();
+    updateMapNodes(); initRegion(1);
+    setTimeout(()=>spawnLantern(),2000); setTimeout(()=>spawnLantern(),5000);
+})();
+</script>
+</body>
+</html>
